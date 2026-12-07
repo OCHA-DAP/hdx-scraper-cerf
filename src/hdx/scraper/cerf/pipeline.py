@@ -74,16 +74,18 @@ class Pipeline:
                     if "latestDateAsDate" in new_row
                     else "dateUSGSignature"
                 )
+                keys = ["world"]
                 if data_type == "allocations":
-                    key = new_row["countryCode"]
-                else:
-                    key = "world"
-                dict_of_lists_add(self.data[data_type], key, new_row)
-                # Placeholder projects e.g. CERF-MOZ-26-RR-1527(TBD) have no
-                # dateUSGSignature
-                date_str = new_row.get(date_col)
-                if date_str:
-                    dict_of_lists_add(self.dates[data_type], key, parse_date(date_str))
+                    keys.append(new_row["countryCode"])
+                for key in keys:
+                    dict_of_lists_add(self.data[data_type], key, new_row)
+                    # Placeholder projects e.g. CERF-MOZ-26-RR-1527(TBD) have no
+                    # dateUSGSignature
+                    date_str = new_row.get(date_col)
+                    if date_str:
+                        dict_of_lists_add(
+                            self.dates[data_type], key, parse_date(date_str)
+                        )
         return
 
     def generate_dataset(self, data_type: str, country_iso: str) -> Dataset | None:
