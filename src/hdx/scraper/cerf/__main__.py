@@ -9,6 +9,8 @@ import logging
 from os.path import expanduser, join
 
 from hdx.api.configuration import Configuration
+from hdx.api.utilities.hdx_error_handler import HDXErrorHandler
+from hdx.data.hdxobject import HDXError
 from hdx.data.user import User
 from hdx.facades.infer_arguments import facade
 from hdx.utilities.dateparse import now_utc
@@ -47,7 +49,10 @@ def main(
     User.check_current_user_write_access("cerf")
     today = now_utc()
 
-    with wheretostart_tempdir_batch(folder=_LOOKUP) as info:
+    with (
+        HDXErrorHandler(should_exit_on_error=True, write_to_hdx=False) as error_handler,
+        wheretostart_tempdir_batch(folder=_LOOKUP) as info,
+    ):
         tempdir = info["folder"]
         with Download() as downloader:
             retriever = Retrieve(
@@ -70,13 +75,18 @@ def main(
                                 join("config", "hdx_dataset_static.yaml"), main
                             )
                         )
-                        dataset.create_in_hdx(
-                            remove_additional_resources=True,
-                            match_resource_order=False,
-                            updated_by_script=_UPDATED_BY_SCRIPT,
-                            batch=info["batch"],
-                            ignore_fields=["resource:description"],
-                        )
+                        try:
+                            dataset.create_in_hdx(
+                                remove_additional_resources=True,
+                                match_resource_order=False,
+                                updated_by_script=_UPDATED_BY_SCRIPT,
+                                batch=info["batch"],
+                                ignore_fields=["resource:description"],
+                            )
+                        except HDXError:
+                            error_handler.add(
+                                f"Could not create {data_type} dataset for {country_iso}"
+                            )
 
 
 if __name__ == "__main__":
